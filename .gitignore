@@ -1,0 +1,15 @@
+# Visual Studio local settings
+.vs/
+*.user
+*.suo
+
+# Build output
+build/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+*.obj
+*.exe
+*.pdb
+*.ilk
