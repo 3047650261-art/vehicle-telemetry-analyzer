@@ -7,6 +7,7 @@ An early-stage C++17 project intended to analyze vehicle telemetry data.The curr
 Windows 11, Visual Studio 2026, and C++17.
 
 ## Build and run
+In Visual Studio Installer, make sure the Desktop development with C++ workload is installed.
 
 Open a Visual Studio Developer PowerShell and run these commands from the repository root.
 
