@@ -1,6 +1,6 @@
 # Vehicle Telemetry Analyzer
 
-An early-stage C++17 project intended to analyze vehicle telemetry data.The current executable is a small console program used to verify the build setup.
+An early-stage C++17 project intended to analyze vehicle telemetry data. The current executable is a small console program used to verify the build setup.
 
 ## Development environment
 
