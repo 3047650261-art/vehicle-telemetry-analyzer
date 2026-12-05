@@ -13,3 +13,5 @@ x86/
 *.exe
 *.pdb
 *.ilk
+build-linux/
+build-windows/
