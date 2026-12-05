@@ -7,7 +7,7 @@ An early-stage C++17 project intended to analyze vehicle telemetry data. The cur
 Linux is the primary development environment. Windows is used for cross-platform verification.
 
 - The Linux baseline uses WSL 2 with Ubuntu 26.04.1 LTS, CMake 4.2.3, GNU C++ 15.2.0, and GNU Make 4.4.1.
-- The previous Windows build used Windows 11, Visual Studio 2026, CMake 4.3.1, and MSVC 19.51.36260.0 (v145, x64). Windows validation of the current CMake changes is pending.
+- The Windows baseline was verified on Windows 11 with Visual Studio 2026, CMake 4.3.1-msvc1, and MSVC 19.51.36260.0 (v145). The build used the Visual Studio 18 2026 generator with x64 and Debug.
 
 The project declares CMake 3.20 as its minimum. The Windows generator used below, Visual Studio 18 2026, requires CMake 4.2 or later. [CMake generator documentation](https://cmake.org/cmake/help/v4.2/generator/Visual%20Studio%2018%202026.html)
 
@@ -36,6 +36,8 @@ cmake --build build-windows --config Debug
 ```
 
 The program prints `Vehicle Telemetry Analyzer`.
+
+Clean CMake builds and runs of the initial console program passed on both Linux and Windows.
 
 ## Planned work
 
