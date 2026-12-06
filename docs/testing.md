@@ -4,7 +4,7 @@
 
 Use unit, integration, and end-to-end tests, with lightweight project-owned C++17 test code and CTest. A failure must produce a nonzero exit status in both Debug and Release. An `assert` alone is insufficient. Develop tests alongside features and run regressions throughout development.
 
-This document defines planned coverage and expected outcomes. See the [requirements](requirements.md), [CSV format](csv-format.md), and [architecture](architecture.md) for the behavior under test.
+This document defines coverage and expected outcomes. See the [requirements](requirements.md), [CSV format](csv-format.md), and [architecture](architecture.md) for the behavior under test.
 
 ## CSV parser
 
@@ -48,8 +48,11 @@ Use a reasonable floating-point tolerance for calculated statistics. The suggest
 - Valid analysis commands, help, and version output.
 - Missing input, unknown or duplicate options, missing values, invalid thresholds, and invalid sort modes.
 - Paths with spaces.
+- Paths starting with two hyphens and directory-qualified paths that match recognized option names.
 - A missing input file, all-invalid records, and partially invalid input.
 - Creation of a new report file, refusal to overwrite an existing report, identical input and output paths, and an unwritable destination.
+- Concurrent creation of the same destination, with one complete winning report and one rejected writer.
+- Short writes and close failures through a test executable that substitutes the affected file I/O results. Linux CTest also verifies the CLI's exit code and diagnostic when a report pipe loses its reader.
 - Exit codes, stdout, and stderr.
 - All five report sections, numeric precision, missing GPS, and record ordering.
 
@@ -96,7 +99,7 @@ At the default 120 km/h threshold, the expected statistics are as follows. Speed
 
 Exceedances occur in order on lines 4, 6, and 14, with excess speeds of 20, 10, and 280 km/h. Default vehicle order is V001, V002, V003. For this fixture, sorting by average speed, maximum speed, or exceedance count gives V002, V001, V003.
 
-These expectations are derived by hand and await execution against the implementation.
+The expectations above are derived by hand and checked by the loader, analyzer, and CLI tests. The [user sample](../data/sample_telemetry.csv) is checked separately by following the README commands during release acceptance.
 
 ## Data scale and performance
 

@@ -2,7 +2,7 @@
 
 ## Project scope
 
-Vehicle Telemetry Analyzer is a planned C++17 offline command-line tool for vehicle test engineers, software developers, and vehicle data analysts. It will validate and deduplicate simulated CSV telemetry, aggregate statistics by vehicle, detect speed threshold exceedances, handle GPS samples, and produce text reports. All business features below are approved requirements and await implementation.
+Vehicle Telemetry Analyzer is a C++17 offline command-line tool for vehicle test engineers, software developers, and vehicle data analysts. It validates and deduplicates simulated CSV telemetry, aggregates statistics by vehicle, detects speed threshold exceedances, handles GPS samples, and produces text reports.
 
 V1.0 includes offline CSV analysis, data quality checks, vehicle statistics, speed exceedance detection, GPS sample handling, the CLI, reports, automated tests, and Linux and Windows support. Ship a user sample clearly labeled as simulated data. Performance claims require measurements.
 

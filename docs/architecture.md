@@ -2,9 +2,9 @@
 
 ## Processing flow
 
-The planned C++17 pipeline is **CLI → Loader → Analyzer → Sort → Report**. The entry point in `main` coordinates the flow, output, exit codes, and the outermost standard-exception boundary. Help and version exit after CLI parsing. Fatal errors interrupt normal processing. See the [requirements](requirements.md#exit-codes-and-streams) for exit behavior.
+The C++17 pipeline is **CLI → Loader → Analyzer → Sort → Report**. The entry point in `main` coordinates the flow, output, exit codes, and the outermost standard-exception boundary. Help and version exit after CLI parsing. Fatal errors interrupt normal processing. See the [requirements](requirements.md#exit-codes-and-streams) for exit behavior.
 
-## Target layout
+## Repository layout
 
 ```text
 include/telemetry/
@@ -17,12 +17,15 @@ include/telemetry/
   report.h
 src/
   main.cpp
+  types.cpp
   csv_parser.cpp
   validator.cpp
   loader.cpp
   analyzer.cpp
   cli.cpp
   report.cpp
+  report_file_io.cpp
+  [private headers]
 tests/
   CMakeLists.txt
   [module test sources]
@@ -33,19 +36,17 @@ docs/
 AGENTS.md
 ```
 
-This is the target layout for later milestones. At the start of M2, move the root `main.cpp` to `src/main.cpp` and update CMake. M1 adds no placeholder sources or tests.
-
 ## CMake targets
 
 - `telemetry_core` is an internal static library.
 - `vehicle_telemetry_analyzer` is the executable and links to `telemetry_core`.
-- Standalone test executables link to `telemetry_core` and are registered with CTest. Control test builds with `BUILD_TESTING`.
+- Standalone test executables link to `telemetry_core` and are registered with CTest. With `BUILD_TESTING` enabled, CTest also runs CLI scenarios. A separate test executable supplies deterministic short-write and close-error results to the real CLI entry point.
 
-Retain C++17 and the Linux and Windows compiler warning settings. Use lightweight project-owned tests without a third-party framework. See the [test strategy](testing.md).
+CMake requires C++17 and enables compiler warnings for project targets. Tests use project-owned code without a third-party framework. See the [test strategy](testing.md).
 
 ## Shared types
 
-Use namespace `telemetry` for public types and functions. The following sketch specifies the interface design.
+Public types and functions use namespace `telemetry`. The following excerpt shows the data exchanged among modules. The declarations in [types.h](../include/telemetry/types.h) also define defaults and error categories.
 
 ```cpp
 struct GpsPosition {
@@ -136,8 +137,6 @@ struct AnalysisConfig {
 
 ## Module interfaces
 
-Result types may be refined during their implementation milestones while preserving the interface semantics below.
-
 ### CSV parser
 
 ```cpp
@@ -161,7 +160,7 @@ The loader skips empty physical lines before calling the parser. See the [CSV sy
 ValidationResult validateSample(const std::vector<std::string>& fields, std::size_t sourceLine);
 ```
 
-Return a valid sample or the first telemetry validation diagnostic. Keep date and numeric validation helpers independently testable. Apply the field count and field checks defined in the [CSV format](csv-format.md#errors-and-accounting).
+Return a valid sample or the first telemetry validation diagnostic. Date and numeric validation helpers are shared through a private header and independently tested. Apply the field count and field checks defined in the [CSV format](csv-format.md#errors-and-accounting).
 
 ### Loader
 
@@ -187,7 +186,7 @@ Analyze validated samples and a validated threshold. Preserve input samples and 
 CliParseResult parseCommandLine(int argc, char* argv[]);
 ```
 
-Distinguish `Analyze`, `Help`, `Version`, and `Error` results.
+`CliParseResult` holds an `AnalysisConfig`, `HelpCommand`, `VersionCommand`, or `CliError`. A recognized option in a path value position triggers a missing-value error. Use a directory prefix to supply a filename that exactly matches an option name.
 
 ### Report
 
@@ -219,9 +218,11 @@ Apply the four [sort orders](requirements.md#sorting) to unformatted internal va
 
 ## Output overwrite protection
 
-Create report files exclusively. Prefer a standard library mode available in the C++17 environment, such as `fopen` with an `x` mode. Encapsulate any required Windows compatibility code inside the file output function.
+Report files use exclusive binary creation via `fopen` on Linux and `_wfopen_s` on Windows. The platform-specific open stays inside the file output function.
 
 A separate existence check followed by ordinary overwrite-capable opening cannot enforce the protection. Use RAII and check open, write, and close results. Preserve every existing destination. V1.0 provides no transactional write guarantee. A failed write may leave an incomplete newly created report file. Report the failure explicitly.
+
+The stdout path flushes the stream and checks its state. On Linux, the CLI handles a broken pipe as a write error and returns exit code 1 with a diagnostic on stderr.
 
 ## Error handling and dependencies
 
