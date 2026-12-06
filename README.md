@@ -22,7 +22,7 @@ Install CMake, a C++17 compiler, and GNU Make.
 ```bash
 cmake -S . -B build-linux -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug
 cmake --build build-linux
-./build-linux/vehicle_analyzer
+./build-linux/vehicle_telemetry_analyzer
 ```
 
 ### Windows
@@ -32,7 +32,7 @@ Install CMake and the Desktop development with C++ workload in Visual Studio 202
 ```powershell
 cmake -S . -B build-windows -G "Visual Studio 18 2026" -A x64
 cmake --build build-windows --config Debug
-.\build-windows\Debug\vehicle_analyzer.exe
+.\build-windows\Debug\vehicle_telemetry_analyzer.exe
 ```
 
 The program prints `Vehicle Telemetry Analyzer`.

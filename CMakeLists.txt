@@ -6,14 +6,23 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(vehicle_analyzer main.cpp)
+function(telemetry_enable_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -pedantic)
+    endif()
+endfunction()
 
-if(MSVC)
-    target_compile_options(vehicle_analyzer PRIVATE /W4)
-else()
-    target_compile_options(vehicle_analyzer PRIVATE
-        -Wall
-        -Wextra
-        -pedantic
-    )
+add_library(telemetry_core STATIC src/types.cpp)
+target_include_directories(telemetry_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+telemetry_enable_warnings(telemetry_core)
+
+add_executable(vehicle_telemetry_analyzer src/main.cpp)
+target_link_libraries(vehicle_telemetry_analyzer PRIVATE telemetry_core)
+telemetry_enable_warnings(vehicle_telemetry_analyzer)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
 endif()

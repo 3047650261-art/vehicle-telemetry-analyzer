@@ -1,0 +1,5 @@
+add_executable(telemetry_types_tests types_tests.cpp)
+target_link_libraries(telemetry_types_tests PRIVATE telemetry_core)
+telemetry_enable_warnings(telemetry_types_tests)
+
+add_test(NAME telemetry_types COMMAND telemetry_types_tests)
