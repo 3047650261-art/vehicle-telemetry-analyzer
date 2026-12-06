@@ -14,7 +14,15 @@ function(telemetry_enable_warnings target)
     endif()
 endfunction()
 
-add_library(telemetry_core STATIC src/types.cpp src/csv_parser.cpp src/validator.cpp src/loader.cpp src/analyzer.cpp)
+add_library(telemetry_core STATIC
+    src/types.cpp
+    src/csv_parser.cpp
+    src/validator.cpp
+    src/loader.cpp
+    src/analyzer.cpp
+    src/cli.cpp
+    src/report.cpp
+)
 target_include_directories(telemetry_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 telemetry_enable_warnings(telemetry_core)
 

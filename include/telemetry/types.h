@@ -2,6 +2,7 @@
 #define TELEMETRY_TYPES_H
 
 #include <cstddef>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -97,6 +98,13 @@ enum class SortMode {
     AverageSpeed,
     MaxSpeed,
     ExceedanceCount
+};
+
+struct AnalysisConfig {
+    std::filesystem::path inputPath;
+    double thresholdKmh = 120;
+    SortMode sortMode = SortMode::VehicleId;
+    std::optional<std::filesystem::path> outputPath;
 };
 
 } // namespace telemetry
