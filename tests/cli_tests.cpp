@@ -56,6 +56,18 @@ int main()
               *config->outputPath == "output file.txt",
           "Expected all options in arbitrary order.");
 
+    const auto barePaths = parse({"--output", "--report.txt", "--input", "--sample.csv"});
+    const auto* bareConfig = std::get_if<AnalysisConfig>(&barePaths);
+    check(bareConfig && bareConfig->inputPath == "--sample.csv" && bareConfig->outputPath &&
+              *bareConfig->outputPath == "--report.txt",
+          "Expected paths starting with two hyphens in path value positions.");
+
+    const auto qualifiedPaths = parse({"--input", "./--help", "--output", "./--output"});
+    const auto* qualifiedConfig = std::get_if<AnalysisConfig>(&qualifiedPaths);
+    check(qualifiedConfig && qualifiedConfig->inputPath == "./--help" && qualifiedConfig->outputPath &&
+              *qualifiedConfig->outputPath == "./--output",
+          "Expected directory-qualified paths that match option names.");
+
     const std::pair<const char*, SortMode> modes[] = {
         {"vehicle-id", SortMode::VehicleId}, {"avg-speed", SortMode::AverageSpeed},
         {"max-speed", SortMode::MaxSpeed}, {"exceedance-count", SortMode::ExceedanceCount}
@@ -84,6 +96,8 @@ int main()
     rejects({"--input", "", "--help"}, "Empty input must be rejected.");
     rejects({"--input", "in.csv", "--output", ""}, "Empty output must be rejected.");
     rejects({"--input", "--help"}, "A following option cannot serve as the input value.");
+    rejects({"--input", "--output", "report.txt"}, "A following analysis option cannot replace an input path.");
+    rejects({"--input", "in.csv", "--output", "--version"}, "A following option cannot replace an output path.");
 
     for (const auto option : {"--input", "--output", "--sort", "--threshold"}) {
         rejects({option}, std::string("Missing value for ") + option);

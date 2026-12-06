@@ -3,6 +3,7 @@
 #include "telemetry/loader.h"
 #include "telemetry/report.h"
 
+#include <csignal>
 #include <exception>
 #include <iostream>
 #include <string_view>
@@ -18,10 +19,15 @@ constexpr std::string_view helpText =
     "--input <path>       Read telemetry from a CSV file.\n"
     "--threshold <km/h>  Accept a decimal from 0 to 400 (default: 120).\n"
     "--sort <mode>       vehicle-id (default), avg-speed, max-speed, or exceedance-count.\n"
-    "--output <path>     Create a new report file (default: standard output).\n";
+    "--output <path>     Create a new report file (default: standard output).\n"
+    "If a path equals an option name, add a directory prefix (for example, ./--help).\n";
 
 int printToStdout(std::string_view text)
 {
+#ifdef SIGPIPE
+    // 让断开的管道通过流错误走统一的退出码和诊断。
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
     std::cout << text << std::flush;
     if (!std::cout) {
         std::cerr << "Error: Could not write to standard output.\n";

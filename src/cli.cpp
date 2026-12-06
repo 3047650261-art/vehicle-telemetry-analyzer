@@ -8,6 +8,19 @@
 #include <unordered_set>
 
 namespace telemetry {
+namespace {
+
+bool isAnalysisOption(std::string_view value)
+{
+    return value == "--input" || value == "--threshold" || value == "--sort" || value == "--output";
+}
+
+bool isStandaloneOption(std::string_view value)
+{
+    return value == "--help" || value == "--version";
+}
+
+} // namespace
 
 CliParseResult parseCommandLine(int argc, char* argv[])
 {
@@ -16,7 +29,7 @@ CliParseResult parseCommandLine(int argc, char* argv[])
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view option = argv[i];
-        if (option == "--help" || option == "--version") {
+        if (isStandaloneOption(option)) {
             if (argc != 2) {
                 return CliError{std::string(option) + " must be used alone."};
             }
@@ -25,7 +38,7 @@ CliParseResult parseCommandLine(int argc, char* argv[])
             }
             return VersionCommand{};
         }
-        if (option != "--input" && option != "--threshold" && option != "--sort" && option != "--output") {
+        if (!isAnalysisOption(option)) {
             return CliError{"Unknown argument: " + std::string(option)};
         }
         if (!seen.insert(option).second) {
@@ -36,7 +49,11 @@ CliParseResult parseCommandLine(int argc, char* argv[])
         }
 
         const std::string_view value = argv[++i];
-        if (value.empty() || value.substr(0, 2) == "--") {
+        const bool takesPath = option == "--input" || option == "--output";
+        const bool looksLikeOption = takesPath
+            ? isAnalysisOption(value) || isStandaloneOption(value)
+            : value.substr(0, 2) == "--";
+        if (value.empty() || looksLikeOption) {
             return CliError{"Missing value for " + std::string(option) + "."};
         }
 

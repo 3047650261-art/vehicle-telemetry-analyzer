@@ -1,5 +1,6 @@
 #include "telemetry/report.h"
 
+#include "report_file_io.h"
 #include "sort_mode_names.h"
 
 #include <algorithm>
@@ -107,8 +108,8 @@ FileWriteResult writeReportFile(const std::filesystem::path& path, const std::st
 
     const auto closeFile = [](std::FILE* handle) { std::fclose(handle); };
     std::unique_ptr<std::FILE, decltype(closeFile)> file(stream, closeFile);
-    const bool written = std::fwrite(report.data(), 1, report.size(), file.get()) == report.size();
-    const int closeResult = std::fclose(file.release());
+    const bool written = detail::writeReportBytes(file.get(), report) == report.size();
+    const int closeResult = detail::closeReportFile(file.release());
     if (!written) {
         return {"Could not write the complete report file."};
     }
