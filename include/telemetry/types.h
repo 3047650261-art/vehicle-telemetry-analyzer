@@ -92,6 +92,13 @@ struct LoadResult {
     std::optional<FatalError> fatalError;
 };
 
+enum class SortMode {
+    VehicleId,
+    AverageSpeed,
+    MaxSpeed,
+    ExceedanceCount
+};
+
 } // namespace telemetry
 
 #endif

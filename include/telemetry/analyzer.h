@@ -11,6 +11,8 @@ namespace telemetry {
 AnalysisResult analyzeTelemetry(
     const std::vector<TelemetrySample>& samples, double thresholdKmh);
 
+void sortVehicleStatistics(std::vector<VehicleStatistics>& vehicles, SortMode mode);
+
 } // namespace telemetry
 
 #endif

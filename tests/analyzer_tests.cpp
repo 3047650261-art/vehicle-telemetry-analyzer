@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <initializer_list>
 #include <iostream>
+#include <string_view>
 #include <type_traits>
 
 namespace {
@@ -33,6 +35,19 @@ bool sameSample(const TelemetrySample& actual, const TelemetrySample& expected)
            (!actual.position ||
             (actual.position->latitude == expected.position->latitude &&
              actual.position->longitude == expected.position->longitude));
+}
+
+bool sameVehicle(const VehicleStatistics& actual, const VehicleStatistics& expected)
+{
+    return actual.vehicleId == expected.vehicleId &&
+           actual.sampleCount == expected.sampleCount &&
+           actual.minSpeedKmh == expected.minSpeedKmh &&
+           actual.maxSpeedKmh == expected.maxSpeedKmh &&
+           actual.avgSpeedKmh == expected.avgSpeedKmh &&
+           actual.exceedanceCount == expected.exceedanceCount &&
+           actual.exceedanceRate == expected.exceedanceRate &&
+           actual.gpsSampleCount == expected.gpsSampleCount &&
+           actual.gpsCoverage == expected.gpsCoverage;
 }
 
 class TestRun {
@@ -71,6 +86,19 @@ public:
             check(sameSample(actual.sample, wanted.sample), name, prefix + "sample");
             check(near(actual.excessSpeedKmh, wanted.excessSpeedKmh), name, prefix + "excess speed");
         }
+    }
+
+    void verifySort(const char* name, std::vector<VehicleStatistics>& vehicles, SortMode mode,
+                    std::initializer_list<std::string_view> expectedIds)
+    {
+        ++cases;
+        const auto original = vehicles;
+        sortVehicleStatistics(vehicles, mode);
+        check(std::equal(vehicles.begin(), vehicles.end(), expectedIds.begin(), expectedIds.end(),
+                         [](const auto& vehicle, std::string_view id) { return vehicle.vehicleId == id; }),
+              name, "unexpected vehicle order");
+        check(std::is_permutation(vehicles.begin(), vehicles.end(), original.begin(), original.end(), sameVehicle),
+              name, "vehicle statistics changed");
     }
 
     void check(bool condition, const char* name, const std::string& message)
@@ -136,12 +164,115 @@ void testOwnership(TestRun& tests)
     });
 }
 
+VehicleStatistics vehicleForSort(const char* id, double avg, double max, std::size_t exceedances)
+{
+    return {id, 4, 20, max, avg, exceedances, static_cast<double>(exceedances) / 4, 1, 0.25};
+}
+
+void testSortKeys(TestRun& tests)
+{
+    const auto verifyPair = [&tests](const char* name, SortMode mode,
+                                    const VehicleStatistics& first, const VehicleStatistics& second) {
+        std::vector<VehicleStatistics> vehicles{second, first};
+        const std::initializer_list<std::string_view> expected{first.vehicleId, second.vehicleId};
+        tests.verifySort(name, vehicles, mode, expected);
+    };
+
+    verifyPair("vehicle ID ascending", SortMode::VehicleId,
+               vehicleForSort("A", 70, 110, 1), vehicleForSort("Z", 90, 140, 2));
+
+    verifyPair("average mode: average before maximum and ID", SortMode::AverageSpeed,
+               vehicleForSort("Z", 100, 110, 1), vehicleForSort("A", 95, 140, 2));
+    verifyPair("average mode: maximum breaks average tie", SortMode::AverageSpeed,
+               vehicleForSort("Z", 80, 140, 1), vehicleForSort("A", 80, 120, 2));
+    verifyPair("average mode: ID breaks average and maximum tie", SortMode::AverageSpeed,
+               vehicleForSort("A", 80, 140, 1), vehicleForSort("Z", 80, 140, 2));
+
+    verifyPair("maximum mode: maximum before average and ID", SortMode::MaxSpeed,
+               vehicleForSort("Z", 80, 140, 1), vehicleForSort("A", 90, 120, 2));
+    verifyPair("maximum mode: average breaks maximum tie", SortMode::MaxSpeed,
+               vehicleForSort("Z", 100, 140, 1), vehicleForSort("A", 90, 140, 2));
+    verifyPair("maximum mode: ID breaks maximum and average tie", SortMode::MaxSpeed,
+               vehicleForSort("A", 80, 140, 1), vehicleForSort("Z", 80, 140, 2));
+
+    verifyPair("exceedance mode: count before maximum and ID", SortMode::ExceedanceCount,
+               vehicleForSort("Z", 85, 110, 2), vehicleForSort("A", 95, 140, 1));
+    verifyPair("exceedance mode: maximum breaks count tie", SortMode::ExceedanceCount,
+               vehicleForSort("Z", 80, 140, 1), vehicleForSort("A", 90, 120, 1));
+    verifyPair("exceedance mode: ID breaks count and maximum tie", SortMode::ExceedanceCount,
+               vehicleForSort("A", 80, 140, 1), vehicleForSort("Z", 90, 140, 1));
+
+    const double higherAvg = std::nextafter(80.0, 100.0);
+    const double higherMax = std::nextafter(120.0, 140.0);
+    verifyPair("average mode: adjacent average speeds", SortMode::AverageSpeed,
+               vehicleForSort("Z", higherAvg, 120, 1), vehicleForSort("A", 80, 140, 1));
+    verifyPair("average mode: adjacent maximum speeds", SortMode::AverageSpeed,
+               vehicleForSort("Z", 80, higherMax, 1), vehicleForSort("A", 80, 120, 1));
+    verifyPair("maximum mode: adjacent maximum speeds", SortMode::MaxSpeed,
+               vehicleForSort("Z", 80, higherMax, 1), vehicleForSort("A", 90, 120, 1));
+    verifyPair("maximum mode: adjacent average speeds", SortMode::MaxSpeed,
+               vehicleForSort("Z", higherAvg, 120, 1), vehicleForSort("A", 80, 120, 1));
+    verifyPair("exceedance mode: adjacent maximum speeds", SortMode::ExceedanceCount,
+               vehicleForSort("Z", 80, higherMax, 1), vehicleForSort("A", 90, 120, 1));
+}
+
+void testSortBoundaries(TestRun& tests)
+{
+    const auto first = vehicleForSort("A", 100, 140, 3);
+    const auto middle = vehicleForSort("B", 80, 120, 2);
+    const auto last = vehicleForSort("C", 60, 100, 1);
+    auto sameKeys = first;
+    sameKeys.minSpeedKmh = 30;
+    sameKeys.gpsSampleCount = 2;
+    sameKeys.gpsCoverage = 0.5;
+
+    for (const auto mode : {SortMode::VehicleId, SortMode::AverageSpeed,
+                            SortMode::MaxSpeed, SortMode::ExceedanceCount}) {
+        std::vector<VehicleStatistics> empty;
+        std::vector<VehicleStatistics> single{first};
+        std::vector<VehicleStatistics> sorted{first, middle, last};
+        std::vector<VehicleStatistics> reversed{last, middle, first};
+        std::vector<VehicleStatistics> tied{sameKeys, first, last};
+
+        tests.verifySort("empty sort", empty, mode, {});
+        tests.verifySort("single vehicle sort", single, mode, {"A"});
+        tests.verifySort("already sorted", sorted, mode, {"A", "B", "C"});
+        tests.verifySort("reverse input", reversed, mode, {"A", "B", "C"});
+        tests.verifySort("identical comparison keys", tied, mode, {"A", "A", "C"});
+    }
+}
+
+void testMixedFixtureSort(TestRun& tests, const LoadResult& loaded, const AnalysisResult& original)
+{
+    const auto originalSamples = loaded.samples;
+    const auto verifyMode = [&](const char* name, SortMode mode, std::initializer_list<std::string_view> ids) {
+        auto sorted = original;
+        tests.verifySort(name, sorted.vehicles, mode, ids);
+        tests.check(std::equal(loaded.samples.begin(), loaded.samples.end(),
+                               originalSamples.begin(), originalSamples.end(), sameSample),
+                    name, "input samples changed");
+        tests.check(std::equal(sorted.exceedances.begin(), sorted.exceedances.end(),
+                               original.exceedances.begin(), original.exceedances.end(),
+                               [](const auto& actual, const auto& expected) {
+                                   return sameSample(actual.sample, expected.sample) &&
+                                          actual.excessSpeedKmh == expected.excessSpeedKmh;
+                               }),
+                    name, "exceedance details or physical line order changed");
+    };
+
+    verifyMode("mixed fixture: vehicle ID", SortMode::VehicleId, {"V001", "V002", "V003"});
+    verifyMode("mixed fixture: average speed", SortMode::AverageSpeed, {"V002", "V001", "V003"});
+    verifyMode("mixed fixture: maximum speed", SortMode::MaxSpeed, {"V002", "V001", "V003"});
+    verifyMode("mixed fixture: exceedance count", SortMode::ExceedanceCount, {"V002", "V001", "V003"});
+}
+
 void testMixedFixture(TestRun& tests, const char* fixture)
 {
     constexpr char name[] = "mixed simulated Loader fixture";
     const auto loaded = loadTelemetryFile(fixture);
     tests.check(!loaded.fatalError.has_value(), name, "fixture must load successfully");
-    tests.verify(name, analyzeTelemetry(loaded.samples, 120), {
+    const auto result = analyzeTelemetry(loaded.samples, 120);
+    tests.verify(name, result, {
         {{"V001", 3, 0, 130, 250.0 / 3, 1, 1.0 / 3, 2, 2.0 / 3},
          {"V002", 3, 100, 400, 640.0 / 3, 2, 2.0 / 3, 2, 2.0 / 3},
          {"V003", 1, 60, 60, 60, 0, 0, 0, 0}},
@@ -149,6 +280,7 @@ void testMixedFixture(TestRun& tests, const char* fixture)
          {{thirdTime, "V001", 130, GpsPosition{0, 0}, 6}, 10},
          {{thirdTime, "V002", 400, GpsPosition{90, -180}, 14}, 280}}
     });
+    testMixedFixtureSort(tests, loaded, result);
 }
 
 } // namespace
@@ -174,6 +306,8 @@ int main(int argc, char* argv[])
     testInterleaved(tests);
     testThresholds(tests);
     testOwnership(tests);
+    testSortKeys(tests);
+    testSortBoundaries(tests);
     testMixedFixture(tests, argv[1]);
 
     std::cout << "Analyzer cases: " << tests.cases << ", failures: " << tests.failures << "\n";

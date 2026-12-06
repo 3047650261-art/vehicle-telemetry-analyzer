@@ -64,4 +64,39 @@ AnalysisResult analyzeTelemetry(
     return result;
 }
 
+void sortVehicleStatistics(std::vector<VehicleStatistics>& vehicles, SortMode mode)
+{
+    std::sort(vehicles.begin(), vehicles.end(), [mode](const auto& left, const auto& right) {
+        switch (mode) {
+        case SortMode::VehicleId:
+            break;
+        case SortMode::AverageSpeed:
+            if (left.avgSpeedKmh != right.avgSpeedKmh) {
+                return left.avgSpeedKmh > right.avgSpeedKmh;
+            }
+            if (left.maxSpeedKmh != right.maxSpeedKmh) {
+                return left.maxSpeedKmh > right.maxSpeedKmh;
+            }
+            break;
+        case SortMode::MaxSpeed:
+            if (left.maxSpeedKmh != right.maxSpeedKmh) {
+                return left.maxSpeedKmh > right.maxSpeedKmh;
+            }
+            if (left.avgSpeedKmh != right.avgSpeedKmh) {
+                return left.avgSpeedKmh > right.avgSpeedKmh;
+            }
+            break;
+        case SortMode::ExceedanceCount:
+            if (left.exceedanceCount != right.exceedanceCount) {
+                return left.exceedanceCount > right.exceedanceCount;
+            }
+            if (left.maxSpeedKmh != right.maxSpeedKmh) {
+                return left.maxSpeedKmh > right.maxSpeedKmh;
+            }
+            break;
+        }
+        return left.vehicleId < right.vehicleId;
+    });
+}
+
 } // namespace telemetry
