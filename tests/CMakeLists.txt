@@ -3,3 +3,9 @@ target_link_libraries(telemetry_types_tests PRIVATE telemetry_core)
 telemetry_enable_warnings(telemetry_types_tests)
 
 add_test(NAME telemetry_types COMMAND telemetry_types_tests)
+
+add_executable(telemetry_csv_parser_tests csv_parser_tests.cpp)
+target_link_libraries(telemetry_csv_parser_tests PRIVATE telemetry_core)
+telemetry_enable_warnings(telemetry_csv_parser_tests)
+
+add_test(NAME telemetry_csv_parser COMMAND telemetry_csv_parser_tests)
