@@ -16,3 +16,10 @@ target_include_directories(telemetry_validator_tests PRIVATE ../src)
 telemetry_enable_warnings(telemetry_validator_tests)
 
 add_test(NAME telemetry_validator COMMAND telemetry_validator_tests)
+
+add_executable(telemetry_loader_tests loader_tests.cpp)
+target_link_libraries(telemetry_loader_tests PRIVATE telemetry_core)
+telemetry_enable_warnings(telemetry_loader_tests)
+
+add_test(NAME telemetry_loader
+    COMMAND telemetry_loader_tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/mixed_telemetry.csv")
