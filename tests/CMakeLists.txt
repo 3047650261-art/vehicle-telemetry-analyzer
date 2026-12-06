@@ -23,3 +23,10 @@ telemetry_enable_warnings(telemetry_loader_tests)
 
 add_test(NAME telemetry_loader
     COMMAND telemetry_loader_tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/mixed_telemetry.csv")
+
+add_executable(telemetry_analyzer_tests analyzer_tests.cpp)
+target_link_libraries(telemetry_analyzer_tests PRIVATE telemetry_core)
+telemetry_enable_warnings(telemetry_analyzer_tests)
+
+add_test(NAME telemetry_analyzer
+    COMMAND telemetry_analyzer_tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/mixed_telemetry.csv")

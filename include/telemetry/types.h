@@ -21,6 +21,28 @@ struct TelemetrySample {
     std::size_t sourceLine = 0;
 };
 
+struct VehicleStatistics {
+    std::string vehicleId;
+    std::size_t sampleCount;
+    double minSpeedKmh;
+    double maxSpeedKmh;
+    double avgSpeedKmh;
+    std::size_t exceedanceCount;
+    double exceedanceRate;
+    std::size_t gpsSampleCount;
+    double gpsCoverage;
+};
+
+struct SpeedExceedance {
+    TelemetrySample sample;
+    double excessSpeedKmh;
+};
+
+struct AnalysisResult {
+    std::vector<VehicleStatistics> vehicles;
+    std::vector<SpeedExceedance> exceedances;
+};
+
 struct DataQualitySummary {
     std::size_t totalRecords = 0;
     std::size_t validRecords = 0;
