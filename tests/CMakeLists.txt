@@ -9,3 +9,10 @@ target_link_libraries(telemetry_csv_parser_tests PRIVATE telemetry_core)
 telemetry_enable_warnings(telemetry_csv_parser_tests)
 
 add_test(NAME telemetry_csv_parser COMMAND telemetry_csv_parser_tests)
+
+add_executable(telemetry_validator_tests validator_tests.cpp)
+target_link_libraries(telemetry_validator_tests PRIVATE telemetry_core)
+target_include_directories(telemetry_validator_tests PRIVATE ../src)
+telemetry_enable_warnings(telemetry_validator_tests)
+
+add_test(NAME telemetry_validator COMMAND telemetry_validator_tests)
