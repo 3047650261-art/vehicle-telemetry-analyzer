@@ -85,3 +85,7 @@ If some rows are invalid and at least one valid record remains, analysis can suc
 With the sample and default options, expect 5 accepted records, no rejected records, and one exceedance. Vehicle `V001` averages 113.33 km/h and has 66.67% GPS coverage. Its 140 km/h sample on line 6 exceeds the threshold by 20.00 km/h.
 
 See the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [test strategy](docs/testing.md), and [M5 dual-platform validation](docs/m5-dual-platform-acceptance.md) for implementation and verification details.
+
+## License
+
+The source code, documentation, and simulated telemetry samples in this repository are available under the [MIT License](LICENSE).
